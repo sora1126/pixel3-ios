@@ -78,7 +78,9 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          brew install jq gum xcodes bash cmake ninja
+          brew install jq gum bash cmake ninja
+          # macos-15-intel already provides xcodes; rebuilding its bottle is unnecessary.
+          command -v xcodes
 
       - name: Build XNU
         run: bash tools/build-xnu.sh "$RUNNER_TEMP/kbuild"
