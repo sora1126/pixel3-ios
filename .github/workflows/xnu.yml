@@ -50,8 +50,8 @@ env:
 
 jobs:
   build:
-    # macos-14 was retired. macos-15 includes Xcode 16.4, selected below.
-    runs-on: macos-15
+    # macos-14 was retired. The macos-15 Intel image includes Xcode 16.4.
+    runs-on: macos-15-intel
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -81,7 +81,7 @@ jobs:
           brew install jq gum xcodes bash cmake ninja
 
       - name: Build XNU
-        run: /opt/homebrew/bin/bash tools/build-xnu.sh "$RUNNER_TEMP/kbuild"
+        run: bash tools/build-xnu.sh "$RUNNER_TEMP/kbuild"
 
       - name: Verify kernel artifact
         run: |

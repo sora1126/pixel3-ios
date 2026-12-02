@@ -6,10 +6,10 @@ Pixel 3（blueline）向け iOS 16 世代の XNU を GitHub Actions の macOS �
 
 - GitHub アカウントと、このリポジトリの fork。fork の Actions が有効で、macOS ランナーの利用枠が必要です。
 - 変更済みの `.github/workflows/xnu.yml` を含むブランチ。`workflow_dispatch` は設定済みです。
-- macOS 15 ランナーにインストール済みの **Xcode 16.4** を `DEVELOPER_DIR` で選択します。ワークフローは存在とバージョンを検査します。Apple ID や Xcode 配布ファイルを GitHub Secrets に入れる必要はありません。
+- `macos-15-intel` ランナーにインストール済みの **Xcode 16.4** を `DEVELOPER_DIR` で選択します。ワークフローは存在とバージョンを検査します。Apple ID や Xcode 配布ファイルを GitHub Secrets に入れる必要はありません。
 - `blacktop/darwin-xnu-build`、`dipa-studio/ios-sweet`、`joranv1/ios-sailfish` のコミットはワークフローの `env` に固定されています。`MACOS_VERSION=13.5` はビルド対象の XNU 8796.141.3 を選ぶ指定であり、ランナーの macOS バージョンではありません。
 
-2026 年 12 月時点で GitHub の `macos-14` イメージは廃止済みです。現行の [`macos-15` arm64 イメージ一覧](https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md)には Xcode 16.4 が載っています。将来のイメージ更新で消える可能性があるため、ワークフローは黙って別バージョンを使用せず、明示的に失敗します。
+2026 年 12 月時点で GitHub の `macos-14` イメージは廃止済みです。現行の [`macos-15` Intel イメージ一覧](https://github.com/actions/runner-images/blob/main/images/macos/macos-15-Readme.md)には Xcode 16.4 が載っています。将来のイメージ更新で消える可能性があるため、ワークフローは黙って別バージョンを使用せず、明示的に失敗します。
 
 ## Xcode 15.4 が使われていた理由
 

@@ -180,7 +180,7 @@ Rough outline; [docs/LOG.md](docs/LOG.md) has the details and the reasons.
 1. **Phone:** Pixel 3 with an unlocked bootloader and LineageOS recovery in slot B. Back up first
    (`tools/backup-phone.sh`).
 2. **Kernel:** `tools/build-xnu.sh` builds `kernel.development.sweet` locally on a Mac with Xcode 15.x, or
-   attempts Xcode 16.4 with the `0099` IORPC compatibility patch. The `xnu` workflow runs on `macos-15`
+   attempts Xcode 16.4 with the `0099` IORPC compatibility patch. The `xnu` workflow runs on `macos-15-intel`
    with Xcode 16.4 and uploads the kernel only after a successful build and checksum check. This new
    toolchain combination still needs a full CI build to confirm it works. Windows 11 + WSL2 users can
    follow [docs/WINDOWS-XNU.md](docs/WINDOWS-XNU.md) to run the workflow and download its artifacts.
