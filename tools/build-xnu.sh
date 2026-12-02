@@ -9,12 +9,12 @@
 #     recompiles what they touch and relinks (minutes, not a full build).
 #     Same pins only; anything else changed needs a full build.
 #
-# For when CI is not an option: GitHub retired the macos-14 runner image and
-# the newer images only have Xcode 16+, whose iig emits IORPC.kernelContent,
-# a field xnu-8796 does not have. Xcode 15.x is needed.
+# The 0099 compatibility patch adds the IORPC.kernelContent field emitted by
+# Xcode 16's iig. CI selects Xcode 16.4 on macos-15; this combination still
+# needs a full build to confirm compatibility.
 #
 # Needs:
-# - Xcode 15.x installed next to your normal Xcode (`xcodes install 15.4`).
+# - Xcode 15.x or 16.4 installed next to your normal Xcode.
 #   Found as /Applications/Xcode-15*.app or Xcode_15*.app, or set
 #   DEVELOPER_DIR. Only this build uses it; xcode-select is left alone.
 #   Tested on macOS 26.6 with Xcode 15.4: its command-line tools run there
@@ -53,7 +53,7 @@ for v in DXB_SHA SWEET_SHA SWEET_LAST SAILFISH_SHA MACOS_VERSION; do
 	[ -n "${!v}" ] || { echo "could not read $v from $wf" >&2; exit 1; }
 done
 
-# Xcode 15
+# Xcode 15.x locally, or 16.4 when DEVELOPER_DIR is set (as in CI).
 if [ -z "${DEVELOPER_DIR:-}" ]; then
 	xc=$(ls -d /Applications/Xcode-15*.app /Applications/Xcode_15*.app 2>/dev/null | sort -V | tail -1 || true)
 	[ -n "$xc" ] || { echo "no Xcode 15 in /Applications (xcodes install 15.4), or set DEVELOPER_DIR" >&2; exit 1; }
@@ -61,7 +61,7 @@ if [ -z "${DEVELOPER_DIR:-}" ]; then
 fi
 export DEVELOPER_DIR
 ver=$(DEVELOPER_DIR=$DEVELOPER_DIR xcodebuild -version 2>/dev/null | sed -n 's/^Xcode //p')
-case $ver in 15.*) echo "Xcode $ver at $DEVELOPER_DIR" ;; *) echo "need Xcode 15.x, $DEVELOPER_DIR is '$ver'" >&2; exit 1 ;; esac
+case $ver in 15.*|16.4) echo "Xcode $ver at $DEVELOPER_DIR" ;; *) echo "need Xcode 15.x or 16.4, $DEVELOPER_DIR is '$ver'" >&2; exit 1 ;; esac
 
 BASH4=$(command -v /opt/homebrew/bin/bash /usr/local/bin/bash | head -1)
 [ -n "$BASH4" ] || { echo "brew install bash" >&2; exit 1; }
@@ -82,7 +82,7 @@ if [ "$quick" = 1 ]; then
 	mapfile -t old < "$work/patch-list.txt"
 	new=()
 	for n in "${old[@]}"; do
-		case $n in 0[1-8][0-9][0-9]-*|099[0-9]-*) [ -e "$repo/xnu/patches/$n" ] && new+=("$n") ;; *) new+=("$n") ;; esac
+		case $n in 0099-*|0[1-8][0-9][0-9]-*|099[0-9]-*) [ -e "$repo/xnu/patches/$n" ] && new+=("$n") ;; *) new+=("$n") ;; esac
 	done
 	for f in "$repo"/xnu/patches/*.patch; do
 		n=$(basename "$f"); printf '%s\n' "${old[@]}" | grep -qx "$n" || new+=("$n")
@@ -99,7 +99,7 @@ if [ "$quick" = 1 ]; then
 	first=-1	# first position where the stack differs
 	for ((i = 0; i < ${#old[@]} || i < ${#new[@]}; i++)); do
 		o=${old[i]:-} n=${new[i]:-}
-		if [ "$o" != "$n" ] || { case $n in 0[1-8][0-9][0-9]-*|099[0-9]-*) ! cmp -s "$repo/xnu/patches/$n" "$work/dxb/patches/$n" ;; *) false ;; esac; }; then
+		if [ "$o" != "$n" ] || { case $n in 0099-*|0[1-8][0-9][0-9]-*|099[0-9]-*) ! cmp -s "$repo/xnu/patches/$n" "$work/dxb/patches/$n" ;; *) false ;; esac; }; then
 			first=$i; break
 		fi
 	done
@@ -114,7 +114,7 @@ if [ "$quick" = 1 ]; then
 		done
 		for ((i = first; i < ${#new[@]}; i++)); do
 			n=${new[i]}
-			case $n in 0[1-8][0-9][0-9]-*|099[0-9]-*) cp "$repo/xnu/patches/$n" "$work/dxb/patches/" ;; esac
+			case $n in 0099-*|0[1-8][0-9][0-9]-*|099[0-9]-*) cp "$repo/xnu/patches/$n" "$work/dxb/patches/" ;; esac
 			echo "put in  $n"
 			git -C "$x" apply "$work/dxb/patches/$n" || { echo "could not put in $n; tree has the patches before it" >&2; exit 1; }
 			printf '%s\n' "${new[@]:0:i+1}" > "$work/patch-list.txt"
@@ -155,6 +155,11 @@ for f in sweet/xnu/patches/*; do
 	case $n in *.patch) echo "$n" >> patch-list.txt ;; esac
 done
 for f in "$repo"/xnu/patches/*.sh; do [ -e "$f" ] && cp "$f" dxb/patches/; done
+for f in "$repo"/xnu/patches/0099-*.patch; do
+	[ -e "$f" ] || continue
+	cp "$f" dxb/patches/
+	basename "$f" >> patch-list.txt
+done
 for f in "$repo"/xnu/patches/0[1-8]*.patch; do
 	cp "$f" dxb/patches/
 	basename "$f" >> patch-list.txt

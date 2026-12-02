@@ -179,10 +179,11 @@ Rough outline; [docs/LOG.md](docs/LOG.md) has the details and the reasons.
 
 1. **Phone:** Pixel 3 with an unlocked bootloader and LineageOS recovery in slot B. Back up first
    (`tools/backup-phone.sh`).
-2. **Kernel:** `tools/build-xnu.sh` builds `kernel.development.sweet` locally on a Mac with Xcode 15.x installed
-   next to your normal Xcode (`xcodes install 15.4`; no sudo, same pins as the workflow). The `xnu` workflow
-   did the same on GitHub's `macos-14` runners, which have been retired; the newer images only have Xcode 16+,
-   whose `iig` does not fit xnu-8796.
+2. **Kernel:** `tools/build-xnu.sh` builds `kernel.development.sweet` locally on a Mac with Xcode 15.x, or
+   attempts Xcode 16.4 with the `0099` IORPC compatibility patch. The `xnu` workflow runs on `macos-15`
+   with Xcode 16.4 and uploads the kernel only after a successful build and checksum check. This new
+   toolchain combination still needs a full CI build to confirm it works. Windows 11 + WSL2 users can
+   follow [docs/WINDOWS-XNU.md](docs/WINDOWS-XNU.md) to run the workflow and download its artifacts.
 3. **Payload and shim:** `tools/mkadt.py` (the iPhone X device tree from the IPSW, plus the Pixel 3's
    CPUs, memory and display), `tools/mkpayload.py KERNEL ADT OUT --cmdline '...'`, then
    `p2-shim/build.sh PAYLOAD stock/boot.img`. Toolchain: `brew install llvm lld`.
