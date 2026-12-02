@@ -21,9 +21,9 @@ Xcode 16 の `iig` は生成する IOKit RPC コードで `IORPC.kernelContent` 
 printf 'struct IORPC {}; int main() { IORPC rpc; return rpc.kernelContent != nullptr; }\n' | clang++ -x c++ -fsyntax-only -
 ```
 
-この診断は小さな型再現で確認したもので、**本リポジトリの Xcode 16.4 完全ビルドのログから取得したものではありません**。正確な発生箇所と後続エラーは CI の `xnu-build-log` で確認してください。
+この診断は [Xcode 16.4 の実ビルド](https://github.com/sora1126/pixel3-ios/actions/runs/46868077451)でも `DriverKit/OSObject.iig.cpp:277:30` に発生しました。初回の互換パッチは `iokit/DriverKit/IORPC.h` だけを変更していたため、カーネルのコンパイルが参照する `iokit/IOKit/IORPC.h` にフィールドがありませんでした。
 
-`xnu/patches/0099-xcode16-iorpc-kernel-content.patch` は[現行 XNU の定義](https://github.com/apple-oss-distributions/xnu/blob/main/iokit/DriverKit/IORPC.h)と同じ `#ifdef KERNEL` のフィールドを末尾に追加します。既存の blueline / ios-sweet パッチを削除しません。ただし、これだけで Xcode 16.4 によるコンパイルと実行時の RPC 動作が成立するかは未検証です。
+`xnu/patches/0099-xcode16-iorpc-kernel-content.patch` は `DriverKit` 側と `IOKit` 側の両方の `IORPC.h` に、[現行 XNU の定義](https://github.com/apple-oss-distributions/xnu/blob/main/iokit/DriverKit/IORPC.h)と同じ `#ifdef KERNEL` のフィールドを末尾に追加します。既存の blueline / ios-sweet パッチを削除しません。Xcode 16.4 による全体のコンパイルと実行時の RPC 動作は、再実行の結果を確認してください。
 
 ## fork での実行
 

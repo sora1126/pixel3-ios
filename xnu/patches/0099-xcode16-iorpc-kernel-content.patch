@@ -7,3 +7,12 @@ diff --git a/iokit/DriverKit/IORPC.h b/iokit/DriverKit/IORPC.h
 +#endif /* KERNEL */
  };
  typedef struct IORPC IORPC;
+diff --git a/iokit/IOKit/IORPC.h b/iokit/IOKit/IORPC.h
+--- a/iokit/IOKit/IORPC.h
++++ b/iokit/IOKit/IORPC.h
+@@ -227,2 +227,5 @@ struct IORPC {
++#ifdef KERNEL
++	IORPCMessage *     kernelContent;
++#endif /* KERNEL */
+ };
+ typedef struct IORPC IORPC;
