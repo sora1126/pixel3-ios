@@ -8,6 +8,11 @@ name: xnu
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: Build target
+        type: choice
+        options: [kernel, ios-root-check]
+        default: kernel
       kernel_config:
         description: RELEASE / DEVELOPMENT / DEBUG
         type: choice
@@ -50,6 +55,7 @@ env:
 
 jobs:
   build:
+    if: ${{ inputs.target != 'ios-root-check' }}
     # macos-14 was retired. The macos-15 Intel image includes Xcode 16.4.
     runs-on: macos-15-intel
     timeout-minutes: 120
@@ -108,3 +114,33 @@ jobs:
             ${{ runner.temp }}/kbuild/build.log
             ${{ runner.temp }}/kbuild/patch-list.txt
           if-no-files-found: warn
+
+  ios-root-check:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'ios-root-check' }}
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build and verify the iOS 16.7.16 root image
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ios-root-report"
+          bash tools/build-ios-root.sh "$RUNNER_TEMP/ios-root-build" \
+            2>&1 | tee "$RUNNER_TEMP/ios-root-report/build.log"
+          cp "$RUNNER_TEMP/ios-root-build/ios-root.img.sha256" "$RUNNER_TEMP/ios-root-report/"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-root-verification
+          # The IPSW, extracted DMGs and root image contain Apple software.
+          path: |
+            ${{ runner.temp }}/ios-root-report/build.log
+            ${{ runner.temp }}/ios-root-report/ios-root.img.sha256
+          if-no-files-found: warn
+          retention-days: 14
